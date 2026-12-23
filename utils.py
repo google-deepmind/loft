@@ -17,7 +17,7 @@
 
 import ast
 import base64
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 import dataclasses
 import enum
 import getpass
@@ -444,9 +444,12 @@ def run_one_example(
 
 
 def extract_prediction(
-    model_output: str, answer_prefix: str = "final answer"
+    model_output: str,
+    answer_prefix: str = "final answer",
+    *,
+    retrieval_ids: Optional[Collection[str]] = None,
 ) -> List[str]:
-  """Extracts the prediction from the model output."""
+  """Extracts a bracketed prediction, optionally accepting known retrieval IDs."""
 
   def _escape_single_quotes(s: str):
     # Converts patterns like "['child bride', 'the devil's sleep']" to
@@ -475,5 +478,19 @@ def extract_prediction(
         preds = ast.literal_eval(pred_as_str)
       except Exception as e:  # pylint: disable=broad-exception-caught
         print(l, e)
-      break
-  return preds
+      return preds
+
+  # Keep bracketed answers (even empty ones) authoritative. Only accept a
+  # complete final line so numbers in the explanation do not become IDs.
+  if retrieval_ids is None:
+    return []
+  match = re.fullmatch(
+      r"(?:(?:final answer|(?:document )?ids?)\s*:\s*)?"
+      r"([0-9]+(?:\s*,\s*[0-9]+)*)",
+      model_output[-1].strip(),
+      re.IGNORECASE,
+  )
+  if not match:
+    return []
+  ids = [item.strip() for item in match.group(1).split(",")]
+  return ids if all(item in retrieval_ids for item in ids) else []

@@ -89,6 +89,14 @@ We provide example queries and predictions files in [evaluation/example_predicti
 Each `task_type` outputs many different metric scores.
 To understand which `task_type` to use for each dataset and also to see the primary evaluation metric reported in the paper for each dataset, see the [Datasets](#datasets) table.
 
+For a separate retrieval experiment, pass `--lenient_retrieval` to
+`run_inference.py` with `--task_type retrieval`. When no bracketed answer is
+present, the last line may contain a single ID or comma-separated IDs, such as
+`5`, `Document IDs: 5, 2`, or `Final Answer: 5`. All IDs must occur in the
+prompt's ID mapping. Numbers embedded in prose are ignored. Use a separate
+output path and label these results as lenient. Omit the flag to reproduce
+the original parsing behavior.
+
 ## Get Prompts for 3P Evaluation
 You can use the following command to get prompts for specific datasets.
 For instance, the prompts for [LOFT-hard](#loft-hard-subset) below are obtained as follows:

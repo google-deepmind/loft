@@ -88,6 +88,7 @@ class VertexAIModel(Model):
       model_name: str,
       pid_mapper: dict[str, str],
       answer_prefix: str = 'final answer',
+      lenient_retrieval: bool = False,
   ):
     self.project_id = project_id
     self.model_name = model_name
@@ -95,6 +96,7 @@ class VertexAIModel(Model):
     vertexai.init(project=project_id, location=LOCATION)
     self.model = GenerativeModel(self.model_name)
     self.answer_prefix = answer_prefix
+    self.lenient_retrieval = lenient_retrieval
 
   def _process_content_chunk(self, content_chunk: ContentChunk) -> Part:
     if content_chunk.mime_type in [
@@ -132,7 +134,11 @@ class VertexAIModel(Model):
     """Postprocesses the response from the model."""
     try:
       output_text = getattr(response, 'candidates')[0].content.parts[0].text
-      final_answers = utils.extract_prediction(output_text, self.answer_prefix)
+      final_answers = utils.extract_prediction(
+          output_text,
+          self.answer_prefix,
+          retrieval_ids=self.pid_mapper if self.lenient_retrieval else None,
+      )
       if self.pid_mapper is not None:
         final_answers = [
             self.pid_mapper[str(answer)] for answer in final_answers
@@ -166,6 +172,7 @@ def get_model(
     project_id: str | None,
     pid_mapper: dict[str, str],
     answer_prefix: str = 'final answer',
+    lenient_retrieval: bool = False,
 ) -> Model:
   """Returns the model to use."""
 
@@ -179,6 +186,7 @@ def get_model(
         model_name=model_url_or_name,
         pid_mapper=pid_mapper,
         answer_prefix=answer_prefix,
+        lenient_retrieval=lenient_retrieval,
     )
   else:
     raise ValueError(f'Unsupported model: {model_url_or_name}')

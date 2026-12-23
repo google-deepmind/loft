@@ -74,6 +74,11 @@ _TASK_TYPE = flags.DEFINE_string(
     "Task type of the prompt to use.",
     required=True,
 )
+_LENIENT_RETRIEVAL = flags.DEFINE_bool(
+    "lenient_retrieval",
+    False,
+    "For retrieval only, accept plain document IDs on the last response line.",
+)
 _BASE_DIR = flags.DEFINE_string(
     "base_dir",
     None,
@@ -205,6 +210,9 @@ def main(argv: Sequence[str]) -> None:
       project_id=_PROJECT_ID.value,
       pid_mapper=pid_mapper,
       answer_prefix=answer_prefix,
+      lenient_retrieval=(
+          _LENIENT_RETRIEVAL.value and _TASK_TYPE.value == "retrieval"
+      ),
   )
 
   finished_lines = {}
