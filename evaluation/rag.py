@@ -78,7 +78,7 @@ class MultiValueRagEvaluation(evaluation.LOFTEvalution):
           'qid': instance.qid,
           'em': 0.0,
           'subspan_em': 0.0,
-          'f1': 0.0,
+          'coverage': 0.0,
       }
       self.add_instance_metrics(instance_metrics)
       return [instance_metrics]
