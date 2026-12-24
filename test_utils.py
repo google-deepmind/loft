@@ -38,6 +38,20 @@ class ExtractPredictionTest(unittest.TestCase):
             expected,
         )
 
+  def test_formatting_does_not_join_separate_digits(self):
+    for response, expected in [
+        ("5*2", []),
+        ("5**2", []),
+        ("5`2", []),
+        ("**52**", ["52"]),
+        ("`5`, **2**", ["5", "2"]),
+    ]:
+      with self.subTest(response=response):
+        self.assertEqual(
+            utils.extract_prediction(response, retrieval_ids={"2", "5", "52"}),
+            expected,
+        )
+
   def test_bracketed_predictions_take_precedence(self):
     for response, expected in [
         ("[2, 5]\n0", [2, 5]),
