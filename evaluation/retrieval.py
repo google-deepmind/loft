@@ -87,17 +87,18 @@ class RetrievalEvaluation(evaluation.LOFTEvalution):
     """Evaluates a retrieval prediction."""
 
     metrics = []
+    candidate_path = (instance.metadata or {}).get("candidate_path")
     for turn_number in range(instance.num_turns):
       instance_metrics = {}
       pid2text = {}
-      if instance.metadata and instance.metadata.get("candidate_path", None):
+      if candidate_path:
         def _get_text(candidate):
           return (
               candidate["title_text"].strip()
               + candidate["passage_text"].strip()
           )
 
-        with open(instance.metadata["candidate_path"]) as f:
+        with open(candidate_path) as f:
           for line in f:
             candidate = json.loads(line)
             pid2text[candidate["pid"]] = _get_text(candidate)
@@ -107,7 +108,7 @@ class RetrievalEvaluation(evaluation.LOFTEvalution):
       else:
         gold_ids = self.process_goldens([instance.gold_answers[turn_number]])
       pred_ids = self.process_prediction(instance.model_output[turn_number])
-      if "candidate_path" in instance.metadata:
+      if candidate_path:
         gold_ids = [pid2text[pid] for pid in gold_ids]
         pred_ids = [pid2text[pid] for pid in pred_ids]
 
