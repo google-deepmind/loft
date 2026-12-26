@@ -37,18 +37,22 @@ class RunEvaluationTest(unittest.TestCase):
         rows = [json.loads(line) for line in answers.read_text().splitlines()]
         answers = Path(tmp) / "queries.json"
         answers.write_text(json.dumps(rows))
-      subprocess.run(
-          [
-              sys.executable,
-              str(root / "run_evaluation.py"),
-              f"--answer_file_path={answers}",
-              f"--pred_file_path={predictions}",
-              f"--task_type={task}",
-          ],
-          check=True,
-          stdout=subprocess.DEVNULL,
-      )
-      return json.loads((Path(tmp) / "preds_metrics.json").read_text())
+      return self._run_cli(task, answers, predictions)
+
+  def _run_cli(self, task, answers, predictions, *flags):
+    subprocess.run(
+        [
+            sys.executable,
+            str(Path(__file__).with_name("run_evaluation.py")),
+            f"--answer_file_path={answers}",
+            f"--pred_file_path={predictions}",
+            f"--task_type={task}",
+            *flags,
+        ],
+        check=True,
+        stdout=subprocess.DEVNULL,
+    )
+    return json.loads(predictions.with_name("preds_metrics.json").read_text())
 
   def test_icl_example_accepts_jsonl_and_json(self):
     metrics = self._evaluate("icl", "icl_date")
@@ -59,6 +63,25 @@ class RunEvaluationTest(unittest.TestCase):
     metrics = self._evaluate("retrieval", "retrieval_nq")
     self.assertEqual(metrics["num_unanswered_queries"], 0)
     self.assertEqual(metrics["quality"]["capped_recall@1"], 1.0)
+
+  def test_deduplicate_pids_without_prediction_metadata(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      answers = Path(tmp) / "queries.jsonl"
+      answers.write_text('{"qid":"q","answers":[["a",1]]}\n')
+      predictions = Path(tmp) / "preds.jsonl"
+      predictions.write_text(
+          '{"qid":"q","num_turns":1,"model_outputs":[["b"]]}\n'
+      )
+      (Path(tmp) / "corpus.jsonl").write_text(
+          '{"pid":"a","title_text":"","passage_text":"same"}\n'
+          '{"pid":"b","title_text":"","passage_text":"same"}\n'
+      )
+      raw = self._run_cli("retrieval", answers, predictions)
+      deduped = self._run_cli(
+          "retrieval", answers, predictions, "--deduplicate_pids"
+      )
+      self.assertEqual(raw["quality"]["recall@1"], 0.0)
+      self.assertEqual(deduped["quality"]["recall@1"], 1.0)
 
 
 if __name__ == "__main__":

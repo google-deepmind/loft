@@ -151,11 +151,12 @@ def run_evaluation(
       )
       print(f"[Warning] Query {qid} was unanswered, marking it as incorrect.")
     else:
+      metadata = prediction.get("metadata")
       if _DEDUPLICATE_PIDS.value:
         candidate_path = os.path.join(
-            os.path.dirname(_ANSWER_FILE_PATH.value), "corpus.jsonl"
+            os.path.dirname(answer_file_path), "corpus.jsonl"
         )
-        prediction["metadata"].update({"candidate_path": candidate_path})
+        metadata = {**(metadata or {}), "candidate_path": candidate_path}
       eval_instance = loft_evaluation.EvaluationInstance(
           qid=qid,
           gold_answers=data_blob.get(
@@ -163,7 +164,7 @@ def run_evaluation(
           ),
           model_output=prediction["model_outputs"],
           num_turns=prediction["num_turns"],
-          metadata=prediction.get("metadata", None),
+          metadata=metadata,
       )
 
     # Compute list of metrics dictionaries per instance
