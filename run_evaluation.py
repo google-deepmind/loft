@@ -123,21 +123,14 @@ def run_evaluation(
 
   metrics_per_line = []
   num_unanswered_queries = 0
-  if task_type == "icl":
-    if answer_file_path.endswith(".json"):
-      with open(answer_file_path) as f:
-        json_objects = json.load(f)
-    else:
-      raise ValueError(f"Unsupported answer file extension: {answer_file_path}")
+  if answer_file_path.endswith(".jsonl"):
+    with open(answer_file_path) as f:
+      json_objects = [json.loads(line) for line in f]
+  elif task_type == "icl" and answer_file_path.endswith(".json"):
+    with open(answer_file_path) as f:
+      json_objects = json.load(f)
   else:
-    if answer_file_path.endswith(".jsonl"):
-      with open(answer_file_path) as f:
-        lines = f.readlines()
-        json_objects = []
-        for line in lines:
-          json_objects.append(json.loads(line))
-    else:
-      raise ValueError(f"Unsupported answer file extension: {answer_file_path}")
+    raise ValueError(f"Unsupported answer file extension: {answer_file_path}")
   for data_idx, data_blob in enumerate(json_objects):
     qid = data_blob.get("qid", str(data_idx))
     prediction = predictions.get(qid, None)
