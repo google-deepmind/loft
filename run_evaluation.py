@@ -118,7 +118,9 @@ def run_evaluation(
     metrics_per_line: List of metrics dictionaries per prediction.
     final_metrics: Metrics averaged over all predictions.
   """
-  eval_task = evaluation.EVALUATION_TASKS[task_type]
+  # Each evaluator accumulates metrics, so each run needs its own instance.
+  template = evaluation.EVALUATION_TASKS[task_type]
+  eval_task = type(template)(config=template.config)
   predictions = _load_predictions_from_jsonl(pred_file_path)
 
   metrics_per_line = []
