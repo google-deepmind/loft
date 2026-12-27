@@ -41,10 +41,16 @@ def compute_coverage(gold_answers: list[str], pred_answers: list[str]) -> float:
 def compute_multi_value_subspan_em(
     gold_answers: list[str], pred_answers: list[str]
 ) -> float:
-  """Calculates subspan match score. Adopted from DROP evaluation."""
+  """Calculates subspan match score. Adopted from DROP evaluation.
+
+  An empty prediction matches nothing: `"" in gold_item` is always True, so
+  without this check an empty answer would match every gold answer.
+  """
   scores = np.zeros([len(gold_answers), len(pred_answers)])
   for gold_index, gold_item in enumerate(gold_answers):
     for pred_index, pred_item in enumerate(pred_answers):
+      if not pred_item:
+        continue
       if gold_item in pred_item or pred_item in gold_item:
         scores[gold_index, pred_index] = 1
   row_ind, col_ind = scipy.optimize.linear_sum_assignment(-scores)
@@ -71,14 +77,21 @@ class MultiValueRagEvaluation(evaluation.LOFTEvalution):
     """Evaluates a RAG prediction."""
 
     gold_answers = self.process_goldens(instance.gold_answers)
-    pred_answers = self.process_prediction(instance.model_output[0])
+    # Answers that normalize to "" (e.g. "", "The", ".") are not answers.
+    pred_answers = [
+        answer
+        for answer in self.process_prediction(instance.model_output[0])
+        if answer
+    ]
 
     if not pred_answers:
+      # Report the same metrics as below, so that a query without an answer
+      # counts as 0 in every aggregated metric, not only in some of them.
       instance_metrics = {
           'qid': instance.qid,
           'em': 0.0,
+          'coverage': 0.0,
           'subspan_em': 0.0,
-          'f1': 0.0,
       }
       self.add_instance_metrics(instance_metrics)
       return [instance_metrics]
